@@ -7,17 +7,23 @@ metadata:
     argocd.argoproj.io/sync-wave: "6"
 spec:
   project: default
-  sources:
-  - repoURL: https://istio-release.storage.googleapis.com/charts
+  source:
+    repoURL: https://istio-release.storage.googleapis.com/charts
     chart: ztunnel
     targetRevision: 1.28.3
     helm:
       releaseName: ztunnel
-      valueFiles:
-      - $values/platforms/values/ztunnel-values.yaml
-  - repoURL: https://github.com/ravindravarigalla786/istio-system.git
-    targetRevision: main
-    ref: values
+      values: |
+        env:
+          ISTIO_META_ENABLE_HBONE: "true"
+        resources:
+          requests:
+            cpu: 500m
+            memory: 512Mi
+          limits:
+            cpu: 1000m
+            memory: 1Gi
+        logLevel: info
   destination:
     server: https://kubernetes.default.svc
     namespace: istio-system
