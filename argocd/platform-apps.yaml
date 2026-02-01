@@ -1,0 +1,67 @@
+---
+# Namespace Application (creates istio-system namespace first)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: istio-namespace
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ravindravarigalla786/istio-system.git
+    targetRevision: main
+    path: platforms/istio-system
+    directory:
+      recurse: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: istio-system
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 3
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 2m
+---
+# Istio Platform Components Application
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: istio-platform
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ravindravarigalla786/istio-system.git
+    targetRevision: main
+    path: platforms
+    directory:
+      recurse: false
+      include: '*.yaml'
+      exclude: 'istio-system/**'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - RespectIgnoreDifferences=true
+    retry:
+      limit: 3
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 5m

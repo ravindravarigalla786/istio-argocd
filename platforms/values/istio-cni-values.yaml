@@ -1,0 +1,77 @@
+profile: ambient
+
+# Use distroless image for better security
+tag: 1.28.3-distroless
+
+cni:
+  # Ambient mode specific settings
+  ambient:
+    enabled: true
+  
+  # Resource configuration for production
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      cpu: 300m
+      memory: 1Gi
+  
+  # Node selector for general purpose nodes
+  nodeSelector:
+    karpenter.sh/nodepool: general
+  
+  # Tolerations to run on all general nodes
+  tolerations:
+  - operator: Exists
+  
+  # Log level
+  logLevel: info
+  
+  # Exclude namespaces from mesh
+  excludeNamespaces:
+  - istio-system
+  - kube-system
+  - kube-public
+  - kube-node-lease
+  - argocd
+  
+  # Ensure ztunnel socket directory is mounted (required for ambient)
+  mountZtunnelSocket: true
+  
+  # CNI bin and conf directory paths
+  cniBinDir: /opt/cni/bin
+  cniConfDir: /etc/cni/net.d
+  cniConfFileName: 10-calico.conflist
+  
+  # Security context
+  securityContext:
+    privileged: true
+    capabilities:
+      add:
+      - NET_ADMIN
+      - NET_RAW
+    runAsUser: 0
+    runAsNonRoot: false
+  
+  # Pod annotations
+  podAnnotations:
+    sidecar.istio.io/inject: "false"
+  
+  # Update strategy for DaemonSet
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+  
+  # Priority class for system-critical pods
+  priorityClassName: system-node-critical
+  
+  # Repair configuration
+  repair:
+    enabled: true
+    hub: gcr.io/istio-release
+    tag: 1.28.3-distroless
+    labelPods: true
+    deletePods: true
+    initContainerName: istio-validation

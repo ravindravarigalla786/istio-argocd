@@ -1,0 +1,67 @@
+profile: ambient
+
+# Ztunnel is the Layer 4 proxy for Istio ambient mesh
+# Runs as a DaemonSet on all nodes
+
+# Use distroless image for security
+image:
+  tag: 1.28.3-distroless
+
+# Resource configuration for production
+resources:
+  requests:
+    cpu: 200m
+    memory: 512Mi
+  limits:
+    cpu: 500m
+    memory: 1Gi
+
+# Node selector - runs on all general nodes
+nodeSelector:
+  karpenter.sh/nodepool: general
+
+# Tolerations to ensure it runs on all nodes
+tolerations:
+- operator: Exists
+
+# Environment variables
+env:
+  # Logging level
+  RUST_LOG: info
+  # Enable metrics
+  ENABLE_METRICS: "true"
+
+# Security context
+securityContext:
+  privileged: false
+  capabilities:
+    add:
+    - NET_ADMIN
+    - NET_RAW
+    drop:
+    - ALL
+  readOnlyRootFilesystem: true
+  runAsNonRoot: false
+  runAsUser: 0
+  allowPrivilegeEscalation: true
+
+# Pod annotations
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "15020"
+  prometheus.io/path: "/stats/prometheus"
+
+# Update strategy for DaemonSet
+updateStrategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 1
+
+# Termination grace period
+terminationGracePeriodSeconds: 30
+
+# DNS policy
+dnsPolicy: ClusterFirst
+
+# Priority class for system-critical pods
+priorityClassName: system-node-critical

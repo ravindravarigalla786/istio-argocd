@@ -1,0 +1,120 @@
+profile: ambient
+
+# Global settings apply to all istiod components
+global:
+  # Use specific image tag for production stability
+  tag: 1.28.3-distroless
+  
+  # Image pull policy
+  imagePullPolicy: IfNotPresent
+  
+  defaultNodeSelector:
+    karpenter.sh/nodepool: system
+  defaultTolerations:
+  - key: CriticalAddonsOnly
+    operator: Exists
+    effect: NoSchedule
+  
+  # Logging configuration
+  logging:
+    level: "default:info"
+  
+  # Proxy configuration for sidecars (if any)
+  proxy:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 2000m
+        memory: 1024Mi
+
+pilot:
+  # High Availability for production
+  replicaCount: 2
+  
+  # Autoscaling configuration
+  autoscaleEnabled: true
+  autoscaleMin: 2
+  autoscaleMax: 5
+  
+  # Resource configuration for production
+  resources:
+    requests:
+      cpu: 1000m
+      memory: 2Gi
+    limits:
+      cpu: 2000m
+      memory: 4Gi
+  
+  # Environment variables
+  env:
+    PILOT_ENABLE_AMBIENT: "true"
+    PILOT_TRACE_SAMPLING: "1.0"  # Adjust based on traffic volume
+    PILOT_ENABLE_PROTOCOL_SNIFFING_FOR_OUTBOUND: "true"
+    PILOT_ENABLE_PROTOCOL_SNIFFING_FOR_INBOUND: "true"
+  
+  # Pod Disruption Budget for HA
+  podDisruptionBudget:
+    minAvailable: 1
+  
+  # Node affinity and anti-affinity for HA
+  nodeSelector:
+    karpenter.sh/nodepool: system
+  
+  tolerations:
+  - key: CriticalAddonsOnly
+    operator: Exists
+    effect: NoSchedule
+  
+  # Pod anti-affinity to spread across nodes
+  affinity:
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          labelSelector:
+            matchExpressions:
+            - key: app
+              operator: In
+              values:
+              - istiod
+          topologyKey: kubernetes.io/hostname
+  
+  # CPU and memory thresholds for autoscaling
+  cpu:
+    targetAverageUtilization: 80
+  memory:
+    targetAverageUtilization: 80
+  
+  # Rolling update strategy
+  rollingMaxSurge: 100%
+  rollingMaxUnavailable: 25%
+
+# Explicitly set meshConfig to enable ambient
+meshConfig:
+  # Access logging
+  accessLogFile: /dev/stdout
+  accessLogEncoding: JSON
+  
+  # Default config for mesh
+  defaultConfig:
+    proxyMetadata:
+      ISTIO_META_ENABLE_HBONE: "true"
+    
+    # Tracing configuration
+    tracing:
+      sampling: 1.0
+      max_path_tag_length: 256
+    
+    # Discovery address
+    discoveryAddress: istiod.istio-system.svc:15012
+  
+  # Enable locality load balancing
+  enablePrometheusMerge: true
+  
+  # Root namespace
+  rootNamespace: istio-system
+  
+  # Trust domain
+  trustDomain: cluster.local
